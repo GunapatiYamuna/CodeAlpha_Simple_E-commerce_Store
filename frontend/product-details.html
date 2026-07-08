@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Product Details</title>
+</head>
+<body>
+
+<h1>Product Details</h1>
+
+<div id="product"></div>
+
+<!-- ✅ Message display -->
+<p id="message" style="color: green; font-weight: bold;"></p>
+
+<script>
+const API = "http://localhost:5000";
+const token = localStorage.getItem("token");
+
+// GET PRODUCT ID FROM URL
+const params = new URLSearchParams(window.location.search);
+const id = params.get("id");
+
+// LOAD PRODUCT
+async function loadProduct() {
+    const res = await fetch(API + "/product/" + id);
+    const p = await res.json();
+
+    document.getElementById("product").innerHTML = `
+        <h2>${p.name}</h2>
+        <p>${p.description}</p>
+        <h3>₹${p.price}</h3>
+        <button onclick="addToCart()">Add to Cart</button>
+    `;
+}
+
+// ADD TO CART FUNCTION
+async function addToCart() {
+    if (!token) {
+        alert("Login first");
+        return;
+    }
+
+    const res = await fetch(API + "/cart/add", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({
+            productId: id,
+            quantity: 1
+        })
+    });
+
+    const data = await res.json();
+
+    // 🔥 Find current product in cart
+    const item = data.items.find(i => {
+        return i.productId === id || (i.productId && i.productId._id === id);
+    });
+
+    const quantity = item ? item.quantity : 1;
+
+    // ✅ Show message
+    const msg = document.getElementById("message");
+    msg.innerText = `${quantity} item${quantity > 1 ? 's' : ''} added to cart`;
+
+    // 🔄 Auto hide after 2 sec
+    setTimeout(() => {
+        msg.innerText = "";
+    }, 2000);
+}
+
+// INITIAL LOAD
+loadProduct();
+</script>
+
+</body>
+</html>
